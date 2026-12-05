@@ -1,14 +1,22 @@
 # Wingman
 
-Wingman is a private chat assistant for a team of about 10 to 50 people. You install it on a computer you control. The models run on that computer. Staff sign in with Microsoft Entra ID, on-premises Active Directory, or a local emergency account. Each directory group gets a shared folder that only that group can search.
+**A private AI assistant server for a team of about 10 to 50 people, on a machine you control.**
+
+The models run on that computer. Staff sign in with Microsoft Entra ID, on-premises Active Directory, or a local emergency account. Each directory group gets a shared folder that only that group can search.
 
 The chat page is [Open WebUI](https://github.com/open-webui/open-webui). Wingman adds the installer, sign-in, group folders, document tools, backups, and the admin console around it.
 
-This page is the install and operate guide for **1.0.1**. 1.0.1 is 1.0.0 with a docs cleanup only; the program is unchanged. This repository holds only the installer download and this guide. After install, the full docs are on the server under `/opt/wingman/docs/`: `USER.md` (staff), `ADMIN.md` (day-to-day administration), `HANDOFF.md` (hardware notes and directory administrator work), and `requirements-matrix.md` (what is implemented, partial, or missing).
+This repository holds the installer download and this guide. The latest release is **[Wingman 1.0.2](https://github.com/MontarxDev/wingman-download/releases/tag/v1.0.2)**. It follows 1.0.1 with installer and security fixes. After install, the full docs are on the server under `/opt/wingman/docs/`: `USER.md` (staff), `ADMIN.md` (day-to-day administration), `HANDOFF.md` (hardware notes and directory administrator work), and `requirements-matrix.md` (what is implemented, partial, or missing).
+
+Source: [MontarxDev/wingman](https://github.com/MontarxDev/wingman).
+
+![The Wingman admin console: models and engine](https://raw.githubusercontent.com/MontarxDev/wingman/main/docs/images/admin-models.png)
+
+*Built with Grok.*
 
 ## What you get
 
-These are in the 1.0.1 package. The wizard turns some of them on only when you ask.
+These are in the 1.0.2 package. The wizard turns some of them on only when you ask.
 
 **Chat and sign-in.** People chat in the browser. A password sign-in, including the emergency admin and Active Directory, also asks for a 6-digit authenticator code. Entra sign-in is kept only when Microsoft reports that MFA was used. The default session is a workday of 8 hours (10 or 12 are choices). An idle browser is signed out after 60 minutes (30 or 120 are choices). Every 15 minutes the server re-checks directory groups in the background. If the directory cannot be reached, the last known groups stay for a grace window (default 15 minutes) and that delay is written to the audit log. After the grace window, chat pauses and the person stays signed in.
 
@@ -40,7 +48,7 @@ sudo wingman grant Admissions code
 
 ## System requirements
 
-- **OS.** Ubuntu 24.04, or a derivative whose `ID_LIKE` contains `ubuntu` and whose Ubuntu codename is `noble`. Linux Mint 22 is that derivative. The check refuses anything else unless `WINGMAN_ALLOW_OTHER_OS=1` is set in `/etc/wingman/setup.env` before setup starts.
+- **OS.** Ubuntu 24.04, Debian 13, and other noble or bookworm-family systems. Linux Mint 22 is a noble derivative. The check refuses anything else unless `WINGMAN_ALLOW_OTHER_OS=1` is set in `/etc/wingman/setup.env` before setup starts.
 - **CPU architecture.** The package is `amd64`. The pinned gVisor archive is the x86_64 build.
 - **Package dependencies.** `python3` 3.12 or newer, `ca-certificates`, `curl`, and `gnupg`. `sudo apt install` of the `.deb` pulls those in if they are missing.
 - **Installed by setup, not by the `.deb`.** Docker Engine and the Compose plugin, gVisor `runsc` (release `20261012.0`, registered in Docker as `runsc` with `--platform=systrap`), ClamAV, and the firewall. You do not install gVisor yourself.
@@ -57,31 +65,31 @@ printf 'WINGMAN_SKIP_FIREWALL=1\n' | sudo tee /etc/wingman/setup.env >/dev/null
 sudo chmod 0600 /etc/wingman/setup.env
 ```
 
-## Install 1.0.1
+## Install 1.0.2
 
-The supported install is the `.deb` on the GitHub Release: [v1.0.1](https://github.com/MontarxDev/wingman-download/releases/tag/v1.0.1). No GitHub login is needed.
+The supported install is the `.deb` on the GitHub Release: [v1.0.2](https://github.com/MontarxDev/wingman-download/releases/tag/v1.0.2). No GitHub login is needed.
 
-Download `wingman_1.0.1_amd64.deb` and `SHA256SUMS` into the same directory:
+Download `wingman_1.0.2_amd64.deb` and `SHA256SUMS` into the same directory:
 
 ```bash
-curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.0.1/wingman_1.0.1_amd64.deb
-curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.0.1/SHA256SUMS
+curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.0.2/wingman_1.0.2_amd64.deb
+curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.0.2/SHA256SUMS
 ```
 
 The published checksum is:
 
 ```text
-5b6f4278ff0dac43d9580777284c56eb3258cf4f6d0bfa6f9aff742f969355af  wingman_1.0.1_amd64.deb
+343450ea96660433987191297c0bd0cd7f06efb2a1f22fe1a4838b216004ffb0  wingman_1.0.2_amd64.deb
 ```
 
 Check it, then install. `sha256sum -c` looks for the `.deb` name written in `SHA256SUMS`, in the current directory:
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./wingman_1.0.1_amd64.deb
+sudo apt install ./wingman_1.0.2_amd64.deb
 ```
 
-`sha256sum -c` prints `wingman_1.0.1_amd64.deb: OK`. If it does not, stop. Do not install that file.
+`sha256sum -c` prints `wingman_1.0.2_amd64.deb: OK`. If it does not, stop. Do not install that file.
 
 The package does not open a browser. On a new machine it prints the setup URL and a one-time code, which looks like this:
 
@@ -206,10 +214,10 @@ Installing this `.deb` over 1.0.0-rc6 or LocalDesk 0.2.4 keeps Docker volumes, c
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./wingman_1.0.1_amd64.deb
+sudo apt install ./wingman_1.0.2_amd64.deb
 ```
 
-A machine that is already configured does not restart the wizard. The live upgrade from LocalDesk 0.2.4 to this 1.0.1 package was not run again on the test machine. See [Testing](#testing).
+A machine that is already configured does not restart the wizard. See [Testing](#testing) for what was actually run.
 
 Pinned components are updated from the admin page **Updates & Components**, or:
 
@@ -257,13 +265,13 @@ When `/etc/wingman/env` exists, purge copies it to `/var/lib/wingman/recovery/en
 
 ## Troubleshooting
 
-**The checksum failed.** `sha256sum -c SHA256SUMS` must be run in the directory that contains `wingman_1.0.1_amd64.deb`. The expected hash is `5b6f4278ff0dac43d9580777284c56eb3258cf4f6d0bfa6f9aff742f969355af`. Download both files again. Do not install a file that does not match.
+**The checksum failed.** `sha256sum -c SHA256SUMS` must be run in the directory that contains `wingman_1.0.2_amd64.deb`. The expected hash is `343450ea96660433987191297c0bd0cd7f06efb2a1f22fe1a4838b216004ffb0`. Download both files again. Do not install a file that does not match.
 
-**The download fails.** Use the links on the [v1.0.1 release page](https://github.com/MontarxDev/wingman-download/releases/tag/v1.0.1). No login is needed.
+**The download fails.** Use the links on the [v1.0.2 release page](https://github.com/MontarxDev/wingman-download/releases/tag/v1.0.2). No login is needed.
 
 **The wizard did not start.** The package prints `The setup wizard did not start.` Read `/var/log/wingman-setup.log`. If the port is taken, setup stops with `That port is already in use` and names the port. Set `WINGMAN_SETUP_PORT` in `/etc/wingman/setup.env` to a free port and run `sudo systemctl restart wingman-setup.service`.
 
-**The operating system was refused.** The message is `Wingman supports Ubuntu 24.04 and Ubuntu noble derivatives.` Set `WINGMAN_ALLOW_OTHER_OS=1` in `/etc/wingman/setup.env` only if you accept that this OS is outside what was tested.
+**The operating system was refused.** 1.0.2 supports Ubuntu 24.04, Debian 13, and other noble or bookworm-family systems. Set `WINGMAN_ALLOW_OTHER_OS=1` in `/etc/wingman/setup.env` only if you accept that this OS is outside what was tested.
 
 **An NVIDIA card is present and `nvidia-smi` does not work.** Setup tries to install a driver and prints `If a driver was just installed, reboot and run Wingman setup again.` It continues on CPU for that attempt.
 
@@ -298,6 +306,8 @@ Be exact about what this release has been run on.
 - Restoring a backup shows the maintenance page instead of a 502.
 
 1.0.0 is that rc9 program with the version string and the delivery docs set to 1.0.0. 1.0.1 is 1.0.0 with a docs cleanup only. No other behavior was changed. The `.deb` hash changed because the version string and the packaged docs changed. The 1.0.1 hash is `5b6f4278ff0dac43d9580777284c56eb3258cf4f6d0bfa6f9aff742f969355af`.
+
+The latest published package is **1.0.2**, hash `343450ea96660433987191297c0bd0cd7f06efb2a1f22fe1a4838b216004ffb0`. It follows 1.0.1 with installer and security fixes, including the 66 locked SkillSpector wheels inside the package. The release notes record live install tests on Debian 13 and Ubuntu 24.04.
 
 **Not tested.**
 
