@@ -6,7 +6,7 @@ The models run on that computer. Staff sign in with Microsoft Entra ID, on-premi
 
 The chat page is [Open WebUI](https://github.com/open-webui/open-webui). Wingman adds the installer, sign-in, group folders, document tools, backups, and the admin console around it.
 
-This repository holds the installer download and this guide. The latest release is **[Wingman 1.1.21](https://github.com/MontarxDev/wingman-download/releases/tag/v1.1.21)**. It follows 1.0.2 with installer, security, directory-management, and component-backup fixes from the 1.1.x releases. 1.1.21 is a cleanup release: restore extracts and plaintext database dumps are removed when a step finishes or fails, and the document and model proxies refuse a chunked request without Content-Length. After install, the full docs are on the server under `/opt/wingman/docs/`: `USER.md` (staff), `ADMIN.md` (day-to-day administration), `HANDOFF.md` (hardware notes and directory administrator work), and `requirements-matrix.md` (what is implemented, partial, or missing).
+This repository holds the installer download and this guide. The latest release is **[Wingman 1.1.22](https://github.com/MontarxDev/wingman-download/releases/tag/v1.1.22)**. It follows 1.0.2 with installer, security, directory-management, and component-backup fixes from the 1.1.x releases. 1.1.22 is a cleanup release: the document and model proxies refuse a request that sends both Transfer-Encoding and Content-Length, a hand-edited single-quoted password in the environment file is read correctly, and a snapshot restore copies back folders named backups that are outside this install's own backups folder. After install, the full docs are on the server under `/opt/wingman/docs/`: `USER.md` (staff), `ADMIN.md` (day-to-day administration), `HANDOFF.md` (hardware notes and directory administrator work), and `requirements-matrix.md` (what is implemented, partial, or missing).
 
 Source: [MontarxDev/wingman](https://github.com/MontarxDev/wingman).
 
@@ -16,7 +16,7 @@ Source: [MontarxDev/wingman](https://github.com/MontarxDev/wingman).
 
 ## What you get
 
-These are in the 1.1.21 package. The wizard turns some of them on only when you ask.
+These are in the 1.1.22 package. The wizard turns some of them on only when you ask.
 
 **Chat and sign-in.** People chat in the browser. A password sign-in, including the emergency admin and Active Directory, also asks for a 6-digit authenticator code. Entra sign-in is kept only when Microsoft reports that MFA was used. The default session is a workday of 8 hours (10 or 12 are choices). An idle browser is signed out after 60 minutes (30 or 120 are choices). Every 15 minutes the server re-checks directory groups in the background. If the directory cannot be reached, the last known groups stay for a grace window (default 15 minutes) and that delay is written to the audit log. After the grace window, chat pauses and the person stays signed in.
 
@@ -52,7 +52,7 @@ sudo wingman directory save --config /root/directory.json
 
 `status` says whether a secret is stored and never prints it. A test never prints or logs the secret. A blank secret on save keeps the stored one only when the same tenant and client, or the same directory host and bind account, is unchanged. Secrets are written to `/etc/wingman/env` and `/etc/wingman/answers.json` at mode 0600 in one replace. Saving answers the page first, then replaces the Caddyfile and restarts Caddy and the chat services that read the new settings. `directory save` prints the result and then restarts those services.
 
-**Admin console.** Administrators in `Wingman-Admins` open `http://<server>/admin` or `https://<your-domain>/admin`. The page asks for the password and the authenticator code. Buttons run through a small host agent. The page has no shell and no Docker socket. `Wingman-Auditors` and `Wingman-Helpdesk` are narrower roles. Older `LocalDesk-*` names still match. From the console or the command line an administrator can sign one person out, sign everyone out, or disable sign-in on this server without changing Active Directory or Entra. **Updates & Components** lists pinned components. Update and revert take a restic backup first (the database dump, then the Wingman files) and restore the previous pin if the health check fails. ClamAV signatures are the only update that runs by itself. In 1.1.20 and 1.1.21 the pre-update restic backup, the rollback, and the recovery of the chat services were run live on an Ubuntu 24.04 test server. Pulling a real newer upstream image was not, because that test server had no internet access to the registries. See [Testing](#testing).
+**Admin console.** Administrators in `Wingman-Admins` open `http://<server>/admin` or `https://<your-domain>/admin`. The page asks for the password and the authenticator code. Buttons run through a small host agent. The page has no shell and no Docker socket. `Wingman-Auditors` and `Wingman-Helpdesk` are narrower roles. Older `LocalDesk-*` names still match. From the console or the command line an administrator can sign one person out, sign everyone out, or disable sign-in on this server without changing Active Directory or Entra. **Updates & Components** lists pinned components. Update and revert take a restic backup first (the database dump, then the Wingman files) and restore the previous pin if the health check fails. ClamAV signatures are the only update that runs by itself. In 1.1.20, 1.1.21, and 1.1.22 the pre-update restic backup, the rollback, and the recovery of the chat services were run live on an Ubuntu 24.04 test server. Pulling a real newer upstream image was not, because that test server had no internet access to the registries. See [Testing](#testing).
 
 **Antivirus, audit, and the rest.** ClamAV from the Ubuntu packages scans files before indexing, and scans office, meeting, and analysis uploads. Signature updates are automatic. The audit log is a hash-chained daily file. Alerts can go to the dashboard, an SMTP relay, or syslog. Messages cover a virus hit, failed sign-ins, a full disk, a service down, a certificate close to expiry, and a backup failure. Uptime Kuma is installed and listens on `127.0.0.1:3001`. Caddy serves chat on ports 80 and 443. Postgres stores the chat database. SearXNG (private web search), n8n (workflows), and Laya are off unless you enable them. n8n's license is for internal use. Laya is experimental and cannot attach a knowledge base outside the signed-in person's groups.
 
@@ -62,7 +62,7 @@ sudo wingman directory save --config /root/directory.json
 
 - **OS.** Ubuntu 24.04, Debian 13, and other noble or bookworm-family systems. Linux Mint 22 is a noble derivative. The check refuses anything else unless `WINGMAN_ALLOW_OTHER_OS=1` is set in `/etc/wingman/setup.env` before setup starts.
 - **CPU architecture.** The package is `amd64`. The pinned gVisor archive is the x86_64 build.
-- **Package dependencies.** The package declares these dependencies, and `sudo apt install ./wingman_1.1.21_amd64.deb` pulls in any that are missing: `python3` (3.12 or newer), `python3-venv`, `python3-pip`, `python3-cryptography`, `python3-dev`, `libyara-dev`, `ca-certificates`, `curl`, `gnupg`, `ipset`, `iptables`, `restic`, `postgresql-client`, `uidmap`, `ldap-utils`, `ufw`, `clamav-daemon`, and `clamav-freshclam`. It recommends `build-essential`. You do not install any of these by hand first.
+- **Package dependencies.** The package declares these dependencies, and `sudo apt install ./wingman_1.1.22_amd64.deb` pulls in any that are missing: `python3` (3.12 or newer), `python3-venv`, `python3-pip`, `python3-cryptography`, `python3-dev`, `libyara-dev`, `ca-certificates`, `curl`, `gnupg`, `ipset`, `iptables`, `restic`, `postgresql-client`, `uidmap`, `ldap-utils`, `ufw`, `clamav-daemon`, and `clamav-freshclam`. It recommends `build-essential`. You do not install any of these by hand first.
 - **Installed by setup, not by the `.deb`.** Docker Engine and the Compose plugin, gVisor `runsc` (release `20261012.0`, registered in Docker as `runsc` with `--platform=systrap`), ClamAV, and the firewall. You do not install gVisor yourself. Setup installs Docker CE from Docker's repository, and if that does not install, it falls back to `docker.io` and the Compose plugin from the distribution. On Ubuntu 24.04 and noble-based systems such as Linux Mint 22, setup also writes `/etc/sysctl.d/99-wingman-userns.conf`, which lets SkillSpector start the unprivileged user namespace it needs while AppArmor's profile for that namespace still applies. `sudo apt purge wingman` removes that file.
 - **CPU, memory, and GPU.** There is no single minimum. The wizard measures the machine and will not offer a model that does not fit. With no NVIDIA GPU, stay on Ollama. vLLM is not installed, and Docling stays on the CPU image. vLLM needs an NVIDIA GPU of compute capability 7.5 or newer. Under about 12 GB of RAM and no GPU, embeddings use `all-minilm`.
 - **Speed, as a planning estimate, not a benchmark.** On CPU only, a short reply from a model around 1.5B often takes several seconds. Around 3B, plan on about a minute. Around 7B to 8B, plan on one to three minutes. Larger than that, a short reply can take several minutes. A GPU is what makes a larger model feel conversational. The first reply after the model has been idle takes about a minute while it loads, including on a GPU.
@@ -77,31 +77,31 @@ printf 'WINGMAN_SKIP_FIREWALL=1\n' | sudo tee /etc/wingman/setup.env >/dev/null
 sudo chmod 0600 /etc/wingman/setup.env
 ```
 
-## Install 1.1.21
+## Install 1.1.22
 
-The supported install is the `.deb` on the GitHub Release: [v1.1.21](https://github.com/MontarxDev/wingman-download/releases/tag/v1.1.21). No GitHub login is needed.
+The supported install is the `.deb` on the GitHub Release: [v1.1.22](https://github.com/MontarxDev/wingman-download/releases/tag/v1.1.22). No GitHub login is needed.
 
-Download `wingman_1.1.21_amd64.deb` and `SHA256SUMS` into the same directory:
+Download `wingman_1.1.22_amd64.deb` and `SHA256SUMS` into the same directory:
 
 ```bash
-curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.1.21/wingman_1.1.21_amd64.deb
-curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.1.21/SHA256SUMS
+curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.1.22/wingman_1.1.22_amd64.deb
+curl -LO https://github.com/MontarxDev/wingman-download/releases/download/v1.1.22/SHA256SUMS
 ```
 
 The published checksum is:
 
 ```text
-1e06d3369ea1774652c3307932489ee5de6ac90f09be1561402036da8bae80cb  wingman_1.1.21_amd64.deb
+d074b5dceb936221a5ed74362a98b6cd3172cb1688e0bf83556a5ec4d0426c35  wingman_1.1.22_amd64.deb
 ```
 
 Check it, then install. `sha256sum -c` looks for the `.deb` name written in `SHA256SUMS`, in the current directory:
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./wingman_1.1.21_amd64.deb
+sudo apt install ./wingman_1.1.22_amd64.deb
 ```
 
-`sha256sum -c` prints `wingman_1.1.21_amd64.deb: OK`. If it does not, stop. Do not install that file.
+`sha256sum -c` prints `wingman_1.1.22_amd64.deb: OK`. If it does not, stop. Do not install that file.
 
 On a fresh Ubuntu 24.04 server, this one command installs Wingman and its dependencies. There is nothing to install by hand first.
 
@@ -228,7 +228,7 @@ Installing this `.deb` over an earlier Wingman release (1.0.x or 1.1.x) or Local
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo apt install ./wingman_1.1.21_amd64.deb
+sudo apt install ./wingman_1.1.22_amd64.deb
 ```
 
 A machine that is already configured does not restart the wizard. See [Testing](#testing) for what was actually run.
@@ -279,13 +279,13 @@ When `/etc/wingman/env` exists, purge copies it to `/var/lib/wingman/recovery/en
 
 ## Troubleshooting
 
-**The checksum failed.** `sha256sum -c SHA256SUMS` must be run in the directory that contains `wingman_1.1.21_amd64.deb`. The expected hash is `1e06d3369ea1774652c3307932489ee5de6ac90f09be1561402036da8bae80cb`. Download both files again. Do not install a file that does not match.
+**The checksum failed.** `sha256sum -c SHA256SUMS` must be run in the directory that contains `wingman_1.1.22_amd64.deb`. The expected hash is `d074b5dceb936221a5ed74362a98b6cd3172cb1688e0bf83556a5ec4d0426c35`. Download both files again. Do not install a file that does not match.
 
-**The download fails.** Use the links on the [v1.1.21 release page](https://github.com/MontarxDev/wingman-download/releases/tag/v1.1.21). No login is needed.
+**The download fails.** Use the links on the [v1.1.22 release page](https://github.com/MontarxDev/wingman-download/releases/tag/v1.1.22). No login is needed.
 
 **The wizard did not start.** The package prints `The setup wizard did not start.` Read `/var/log/wingman-setup.log`. If the port is taken, setup stops with `That port is already in use` and names the port. Set `WINGMAN_SETUP_PORT` in `/etc/wingman/setup.env` to a free port and run `sudo systemctl restart wingman-setup.service`.
 
-**The operating system was refused.** 1.1.21 supports Ubuntu 24.04, Debian 13, and other noble or bookworm-family systems. Set `WINGMAN_ALLOW_OTHER_OS=1` in `/etc/wingman/setup.env` only if you accept that this OS is outside what was tested.
+**The operating system was refused.** 1.1.22 supports Ubuntu 24.04, Debian 13, and other noble or bookworm-family systems. Set `WINGMAN_ALLOW_OTHER_OS=1` in `/etc/wingman/setup.env` only if you accept that this OS is outside what was tested.
 
 **An NVIDIA card is present and `nvidia-smi` does not work.** Setup tries to install a driver and prints `If a driver was just installed, reboot and run Wingman setup again.` It continues on CPU for that attempt.
 
@@ -311,23 +311,26 @@ sudo wingman install --config /etc/wingman/answers.json
 
 Be exact about what this release has been run on.
 
-**1.1.21** (`wingman_1.1.21_amd64.deb`, SHA-256 `1e06d3369ea1774652c3307932489ee5de6ac90f09be1561402036da8bae80cb`) was verified live on an Ubuntu 24.04 virtual machine. The package installed over the previous Wingman install, and the installed version and build commit matched the release. These passed:
+**1.1.22** (`wingman_1.1.22_amd64.deb`, SHA-256 `d074b5dceb936221a5ed74362a98b6cd3172cb1688e0bf83556a5ec4d0426c35`) was verified live on an Ubuntu 24.04 virtual machine. The package installed over the previous Wingman install, and the installed version and build commit matched the release. These passed:
 
 - Upgrade, uninstall, purge, and reinstall checks, including removal of `/etc/sysctl.d/99-wingman-userns.conf` on purge.
 - The admin and directory endpoints, including refusing unauthenticated requests, and a scan that found none of the test secrets in `/etc/wingman`, `/var/lib/wingman`, the authentication log, or the system journal.
 - Saving the directory settings from the admin page: the save answered before the restart, Caddy was recreated, and the container read the replaced Caddyfile. `wingman directory status`, `test`, and `save` were checked as well.
 - A live component rollback: a restore from a deliberately bad database dump failed as expected, and the chat services were brought back up.
 - A live restic round-trip for the component pre-update backup: the backup created a snapshot that holds the database dump, and the restore put the database back (the table count returned to its value before the failure, and a marker row came back) with the chat services and the database healthy afterward. A missing backup label and a wrong repository password were both refused with a reason.
-- After every restore in that test, successful or failed (bad dump, missing label, wrong password), the temporary extraction directory `/etc/wingman/restore` was gone. In 1.1.20 it was left on disk; 1.1.21 removes it automatically.
+- After every restore in that test, successful or failed (bad dump, missing label, wrong password), the temporary extraction directory `/etc/wingman/restore` was gone.
+- A real component revert was run to each of its three endings (rolled back, applied, and backup failed). After each one, the plaintext database dump `/etc/wingman/backups/<component>/postgres.sql` and `/etc/wingman/restore` were both gone, and the database kept its 50 tables.
+- The model proxy answered 400 to a request that sent both Transfer-Encoding and Content-Length, and 411 to a chunked request without Content-Length, when checked live inside the test server.
 - Static checks: `semgrep` and `shellcheck` were clean, and the unit tests passed.
 
 **Not tested in this pass.**
 
-- A fresh install of 1.1.21 on a bare Ubuntu 24.04 server was not run as part of this live pass. The package was installed over an existing Wingman install, and a container install check of the package passed.
+- A fresh install of 1.1.22 on a bare Ubuntu 24.04 server was not run as part of this live pass. The package was installed over an existing Wingman install, and a container install check of the package passed.
 - Component update and revert were not run against a real newer upstream image than the pin recorded on the server, because the test server had no internet access to the registries. The backup, rollback, and recovery paths were run live, as described above.
+- The document route was restarting inside the test server, so its 400 and 411 answers were checked against the shipped `compose/docling_route.py` on the test host instead of live inside the server.
 - Other distributions and other hardware were not part of this pass.
 
-Earlier releases: 1.1.20 added the restic-backed component update and rollback. 1.0.2 followed 1.0.1 with installer and security fixes, including the 66 locked SkillSpector wheels inside the package, and its release notes record live install tests on Debian 13 and Ubuntu 24.04.
+Earlier releases: 1.1.21 removed restore extracts and plaintext database dumps when a step finished or failed. 1.1.20 added the restic-backed component update and rollback. 1.0.2 followed 1.0.1 with installer and security fixes, including the 66 locked SkillSpector wheels inside the package, and its release notes record live install tests on Debian 13 and Ubuntu 24.04.
 
 ## Further reading
 
